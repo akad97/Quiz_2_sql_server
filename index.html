@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Devoir 2 SQL — Les Fondamentaux</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #161920;
+  --surface2: #1e2230;
+  --border: #2a2f42;
+  --accent: #00e5a0;
+  --accent2: #0077ff;
+  --warn: #ff5f5f;
+  --gold: #f5c842;
+  --text: #e8eaf0;
+  --muted: #6b7391;
+  --correct: #00e5a0;
+  --wrong: #ff5f5f;
+  --radius: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 1rem 3rem;
+  background-image: radial-gradient(ellipse at 20% 0%, rgba(0,229,160,0.06) 0%, transparent 60%),
+                    radial-gradient(ellipse at 80% 100%, rgba(0,119,255,0.06) 0%, transparent 60%);
+}
+
+/* HEADER */
+.header {
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 0 1rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 2rem;
+}
+.header-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.header-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* TIMER */
+.timer-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.timer {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  transition: color 0.3s;
+}
+.timer.warn { color: var(--gold); }
+.timer.danger { color: var(--warn); animation: pulse 0.8s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.timer-label { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* PROGRESS */
+.progress-outer {
+  width: 100%;
+  max-width: 820px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-bottom: 2rem;
+  overflow: hidden;
+}
+.progress-inner {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 2px;
+  transition: width 0.4s cubic-bezier(.4,0,.2,1);
+}
+
+/* SCORE BAR */
+.score-bar {
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+.score-bar span { font-family: 'Space Mono', monospace; color: var(--accent); }
+
+/* QUESTION CARD */
+.card {
+  width: 100%;
+  max-width: 820px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 2rem 2.5rem;
+  position: relative;
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.q-num {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.q-cat {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(0,229,160,0.3);
+  color: var(--accent);
+  margin-bottom: 1rem;
+}
+.q-text {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--text);
+  margin-bottom: 1.75rem;
+}
+.q-text code {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  background: var(--surface2);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: var(--accent);
+}
+
+/* OPTIONS */
+.options { display: flex; flex-direction: column; gap: 10px; }
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 14px;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  line-height: 1.45;
+}
+.opt:hover:not(.locked) {
+  border-color: rgba(0,229,160,0.5);
+  background: rgba(0,229,160,0.05);
+  transform: translateX(3px);
+}
+.opt .letter {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 20px;
+  text-align: center;
+}
+.opt.correct { background: rgba(0,229,160,0.1); border-color: var(--correct); color: #a8ffe1; }
+.opt.correct .letter { color: var(--correct); }
+.opt.wrong { background: rgba(255,95,95,0.1); border-color: var(--wrong); color: #ffb3b3; }
+.opt.wrong .letter { color: var(--wrong); }
+.opt.locked { cursor: default; }
+
+/* EXPLICATION */
+.explanation {
+  margin-top: 1.25rem;
+  padding: 12px 16px;
+  background: rgba(0,119,255,0.08);
+  border-left: 3px solid var(--accent2);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 13px;
+  color: #a0b4d8;
+  line-height: 1.6;
+  display: none;
+}
+.explanation.show { display: block; animation: fadeIn 0.2s ease; }
+
+/* NAV */
+.nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.75rem;
+}
+.nav-info { font-size: 12px; color: var(--muted); }
+.btn {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 24px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary {
+  background: var(--accent);
+  color: #0d0f14;
+  border-color: var(--accent);
+  font-weight: 600;
+  display: none;
+}
+.btn.primary:hover { background: #00c888; border-color: #00c888; }
+.btn.submit {
+  background: var(--accent2);
+  color: #fff;
+  border-color: var(--accent2);
+  font-weight: 600;
+  display: none;
+}
+.btn.submit:hover { background: #0066dd; }
+
+/* TIMEOUT SCREEN */
+#timeout-screen {
+  display: none;
+  text-align: center;
+  padding: 3rem 2rem;
+  animation: fadeIn 0.4s ease;
+}
+.timeout-icon { font-size: 56px; margin-bottom: 1.25rem; }
+.timeout-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px;
+  color: var(--warn);
+  margin-bottom: 0.75rem;
+}
+.timeout-msg { font-size: 15px; color: var(--muted); margin-bottom: 2rem; line-height: 1.7; }
+
+/* RESULT SCREEN */
+#result-screen {
+  display: none;
+  text-align: center;
+  padding: 2rem 2rem 1rem;
+  animation: fadeIn 0.5s ease;
+}
+.result-label { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.75rem; }
+.score-display {
+  font-family: 'Space Mono', monospace;
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 0.25rem;
+}
+.score-display .denom { font-size: 32px; color: var(--muted); }
+.score-pct { font-size: 16px; color: var(--muted); margin-bottom: 2rem; }
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 2rem;
+  text-align: left;
+}
+.rcard {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+.rcard-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+.rcard-val { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; }
+.rcard-val.green { color: var(--correct); }
+.rcard-val.red { color: var(--wrong); }
+.rcard-val.gold { color: var(--gold); }
+
+.result-msg {
+  padding: 14px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+  background: var(--surface2);
+}
+
+.cat-breakdown {
+  text-align: left;
+  margin-bottom: 2rem;
+}
+.cat-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; }
+.cat-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; }
+.cat-name { min-width: 200px; color: var(--muted); }
+.cat-bar-outer { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.cat-bar-inner { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+.cat-score { font-family: 'Space Mono', monospace; font-size: 12px; min-width: 50px; text-align: right; }
+
+/* REVIEW TABLE */
+.review-toggle {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  font-family: 'DM Sans', sans-serif;
+  padding: 6px 14px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  margin-bottom: 1rem;
+  transition: all 0.15s;
+}
+.review-toggle:hover { color: var(--text); border-color: var(--muted); }
+.review-list { display: none; text-align: left; }
+.review-list.open { display: block; }
+.review-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.review-item:last-child { border-bottom: none; }
+.review-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.review-dot.ok { background: var(--correct); }
+.review-dot.ko { background: var(--wrong); }
+.review-q { color: var(--text); flex: 1; }
+.review-pts { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+@media(max-width:600px){
+  .card { padding: 1.25rem 1.25rem; }
+  .result-grid { grid-template-columns: 1fr 1fr; }
+  .cat-name { min-width: 130px; font-size: 11px; }
+  .score-display { font-size: 52px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="header-title">Quiz SQL</div>
+    <div class="header-sub">Les fondamentaux du langage SQL · 40 questions</div>
+  </div>
+  <div class="timer-wrap">
+    <div class="timer" id="timer">20:00</div>
+    <div class="timer-label">Temps restant</div>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-outer"><div class="progress-inner" id="progress" style="width:0%"></div></div>
+
+<!-- SCORE BAR -->
+<div class="score-bar">
+  <div id="q-counter">Question 1 / 40</div>
+  <div>Score en cours : <span id="live-score">0</span> / 20</div>
+</div>
+
+<!-- QUIZ AREA -->
+<div class="card" id="quiz-card">
+  <div class="q-num" id="q-num">01 / 40</div>
+  <div class="q-cat" id="q-cat"></div>
+  <p class="q-text" id="q-text"></p>
+  <div class="options" id="options"></div>
+  <div class="explanation" id="explanation"></div>
+  <div class="nav">
+    <div class="nav-info" id="nav-info">Choisissez une réponse</div>
+    <div style="display:flex;gap:10px">
+      <button class="btn primary" id="next-btn">Suivant →</button>
+      <button class="btn submit" id="submit-btn">Terminer & voir le score</button>
+    </div>
+  </div>
+
+  <!-- TIMEOUT inside card -->
+  <div id="timeout-screen">
+    <div class="timeout-icon">⏱</div>
+    <div class="timeout-title">Temps écoulé !</div>
+    <div class="timeout-msg">Vous n'avez pas soumis dans les 20 minutes imparties.<br>Vous devez recommencer le quiz.</div>
+    <button class="btn primary" style="display:inline-block" onclick="restart()">↺ Recommencer</button>
+  </div>
+
+  <!-- RESULT inside card -->
+  <div id="result-screen">
+    <div class="result-label">Résultat final</div>
+    <div class="score-display" id="final-score-display">—<span class="denom">/20</span></div>
+    <div class="score-pct" id="score-pct"></div>
+
+    <div class="result-grid">
+      <div class="rcard"><div class="rcard-label">Bonnes réponses</div><div class="rcard-val green" id="r-correct">—</div></div>
+      <div class="rcard"><div class="rcard-label">Mauvaises réponses</div><div class="rcard-val red" id="r-wrong">—</div></div>
+      <div class="rcard"><div class="rcard-label">Temps utilisé</div><div class="rcard-val gold" id="r-time">—</div></div>
+    </div>
+
+    <div class="result-msg" id="result-msg"></div>
+
+    <div class="cat-breakdown">
+      <div class="cat-title">Performance par thème</div>
+      <div id="cat-rows"></div>
+    </div>
+
+    <button class="review-toggle" onclick="toggleReview(this)">▼ Voir le détail des réponses</button>
+    <div class="review-list" id="review-list"></div>
+
+    <button class="btn primary" style="display:inline-block;margin-top:1.5rem" onclick="restart()">↺ Recommencer</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {cat:"Types de commandes",q:"Quel type de commande SQL est utilisé pour définir la structure d'une base de données ?",opts:["DML","DDL","DCL","TCL"],ans:1,exp:"DDL (Data Definition Language) regroupe les commandes CREATE, ALTER et DROP pour définir la structure."},
+  {cat:"Types de commandes",q:"Quelle commande appartient au DML (Data Manipulation Language) ?",opts:["CREATE","GRANT","SELECT","COMMIT"],ans:2,exp:"SELECT fait partie du DML avec INSERT, UPDATE et DELETE, qui servent aux opérations sur les données."},
+  {cat:"Types de commandes",q:"Le DCL (Data Control Language) comprend les commandes :",opts:["COMMIT et ROLLBACK","CREATE et DROP","GRANT et REVOKE","SELECT et INSERT"],ans:2,exp:"DCL gère les autorisations d'accès avec GRANT (accorder) et REVOKE (révoquer)."},
+  {cat:"Types de commandes",q:"COMMIT, ROLLBACK et SAVEPOINT appartiennent à quel type de langage SQL ?",opts:["DDL","DML","DCL","TCL"],ans:3,exp:"TCL (Transaction Control Language) gère les transactions : valider (COMMIT), annuler (ROLLBACK) ou créer un point de sauvegarde (SAVEPOINT)."},
+  {cat:"Types de commandes",q:"Quelle commande DDL permet de supprimer une table ?",opts:["DELETE","TRUNCATE","DROP","REMOVE"],ans:2,exp:"DROP TABLE supprime définitivement la table. DELETE supprime des lignes. TRUNCATE vide une table sans la supprimer."},
+  {cat:"Types de commandes",q:"Laquelle de ces commandes appartient exclusivement au DDL ?",opts:["INSERT","ALTER","UPDATE","SELECT"],ans:1,exp:"ALTER appartient au DDL car elle modifie la structure de la base (ajouter/supprimer des colonnes, etc.)."},
+  {cat:"Types de commandes",q:"Quelle est la différence principale entre DELETE et TRUNCATE ?",opts:["Aucune différence","DELETE peut utiliser WHERE, TRUNCATE supprime tout sans condition","TRUNCATE est plus lent que DELETE","DELETE supprime la table entière"],ans:1,exp:"DELETE FROM table WHERE condition; peut cibler des lignes précises. TRUNCATE vide toute la table d'un coup, sans condition possible."},
+  {cat:"Création & structure",q:"Quelle commande permet de créer une nouvelle base de données ?",opts:["CREATE TABLE","NEW DATABASE","CREATE DATABASE","MAKE DATABASE"],ans:2,exp:"La syntaxe est simplement : CREATE DATABASE nom_BD"},
+  {cat:"Création & structure",q:"Quel type de données SQL utiliser pour stocker un nombre entier ?",opts:["FLOAT","VARCHAR","INT","BOOLEAN"],ans:2,exp:"INT est utilisé pour les nombres entiers relatifs."},
+  {cat:"Création & structure",q:"Pour stocker une chaîne de caractères de longueur variable, quel type utilise-t-on ?",opts:["CHAR","VARCHAR","TEXT","STRING"],ans:1,exp:"VARCHAR stocke des chaînes de longueur variable. CHAR est pour une longueur fixe."},
+  {cat:"Création & structure",q:"Quel type SQL correspond à une combinaison de date et d'heure ?",opts:["DATE","TIME","TIMESTAMP","DATETIME"],ans:3,exp:"DATETIME combine une DATE (année, mois, jour) et un TIME (heure, minute, seconde)."},
+  {cat:"Création & structure",q:"Dans CREATE TABLE, que signifie PRIMARY KEY ?",opts:["La colonne peut être NULL","La colonne identifie uniquement chaque ligne","La colonne est de type entier","La colonne est la dernière définie"],ans:1,exp:"PRIMARY KEY désigne la clé primaire : un identifiant unique et non null pour chaque enregistrement."},
+  {cat:"Création & structure",q:"Quel type SQL stocke des valeurs décimales précises (ex : prix) ?",opts:["FLOAT","INT","DECIMAL","BOOLEAN"],ans:2,exp:"DECIMAL est utilisé pour les nombres décimaux précis, adapté aux montants financiers. FLOAT peut introduire des imprécisions."},
+  {cat:"Création & structure",q:"Que fait la contrainte NOT NULL dans la définition d'une colonne ?",opts:["La colonne doit être unique","La colonne ne peut pas rester vide","La colonne est indexée automatiquement","La colonne est de type texte uniquement"],ans:1,exp:"NOT NULL impose que la colonne ait toujours une valeur — on ne peut pas laisser ce champ vide lors d'un INSERT."},
+  {cat:"Insertion de données",q:"Quelle commande permet d'insérer des données dans une table ?",opts:["ADD INTO","INSERT INTO","PUT INTO","LOAD INTO"],ans:1,exp:"La syntaxe est : INSERT INTO table VALUES (...) ou INSERT INTO table (col1, col2) VALUES (...)"},
+  {cat:"Insertion de données",q:"Peut-on insérer plusieurs lignes en une seule commande INSERT INTO ?",opts:["Non, une ligne par commande","Oui, en séparant les ensembles de valeurs par des virgules","Oui, mais seulement avec une sous-requête","Non, sauf en Oracle"],ans:1,exp:"On peut insérer plusieurs lignes : INSERT INTO table VALUES (v1,v2), (v3,v4), (v5,v6);"},
+  {cat:"Modification",q:"Quelle commande modifie les données existantes dans une table ?",opts:["MODIFY","ALTER","UPDATE","CHANGE"],ans:2,exp:"UPDATE table SET colonne = valeur WHERE condition; modifie des valeurs existantes."},
+  {cat:"Modification",q:"Quelle commande ALTER TABLE permet d'ajouter une colonne ?",opts:["ALTER TABLE t ADD COLUMN col INT","ALTER TABLE t INSERT col INT","ALTER TABLE t NEW col INT","ALTER TABLE t APPEND col INT"],ans:0,exp:"La syntaxe correcte est : ALTER TABLE table ADD COLUMN colonne TYPE"},
+  {cat:"Modification",q:"Quelle commande modifie la structure d'une table existante ?",opts:["UPDATE","MODIFY TABLE","ALTER TABLE","CHANGE TABLE"],ans:2,exp:"ALTER TABLE permet d'ajouter (ADD COLUMN), modifier ou supprimer (DROP COLUMN) des colonnes d'une table existante."},
+  {cat:"Suppression",q:"Comment supprimer uniquement les lignes d'une table qui vérifient une condition ?",opts:["DROP FROM table WHERE ...","DELETE FROM table WHERE ...","REMOVE FROM table WHERE ...","CLEAR FROM table WHERE ..."],ans:1,exp:"DELETE FROM table WHERE condition; supprime les lignes correspondantes."},
+  {cat:"Suppression",q:"Quelle commande supprime une table uniquement si elle existe, sans erreur sinon ?",opts:["DELETE TABLE IF EXISTS t","DROP TABLE IF EXISTS t","REMOVE TABLE IF EXISTS t","TRUNCATE TABLE IF EXISTS t"],ans:1,exp:"DROP TABLE IF EXISTS table; évite une erreur si la table n'existe pas."},
+  {cat:"SELECT & projection",q:"Quelle syntaxe permet de sélectionner toutes les colonnes d'une table ?",opts:["SELECT ALL FROM table","SELECT * FROM table","SELECT % FROM table","SHOW ALL FROM table"],ans:1,exp:"L'astérisque * est un joker qui sélectionne toutes les colonnes."},
+  {cat:"SELECT & projection",q:"Les instructions SQL sont-elles sensibles à la casse ?",opts:["Oui, toujours","Non, jamais","Seulement pour les noms de tables","Seulement les mots-clés"],ans:1,exp:"SQL est insensible à la casse : SELECT, select, Select sont équivalents. L'indentation non plus n'a pas d'importance."},
+  {cat:"SELECT & projection",q:"Par quoi doit toujours se terminer une requête SQL ?",opts:["Un point","Un point-virgule ;","Deux points ::","Rien de spécial"],ans:1,exp:"Toute instruction SQL se termine par un point-virgule ;"},
+  {cat:"SELECT & projection",q:"Quelle clause filtre les lignes retournées par un SELECT ?",opts:["FILTER","HAVING","WHERE","LIMIT"],ans:2,exp:"WHERE permet d'ajouter une condition pour filtrer les lignes : SELECT ... FROM ... WHERE condition;"},
+  {cat:"SELECT & projection",q:"Quelle requête récupère les ventes du client 'CLIENT_1' ?",opts:["SELECT * FROM Vente HAVING ClientID = 'CLIENT_1'","SELECT * FROM Vente WHERE ClientID = 'CLIENT_1'","SELECT ClientID FROM Vente IS 'CLIENT_1'","FILTER Vente WHERE ClientID = 'CLIENT_1'"],ans:1,exp:"La clause WHERE filtre les lignes : SELECT VendeID, ClientID FROM Vente WHERE ClientID = 'CLIENT_1';"},
+  {cat:"Opérateurs",q:"Quel opérateur teste si une valeur est dans une liste de valeurs ?",opts:["BETWEEN","LIKE","IN","EXISTS"],ans:2,exp:"IN permet de tester l'appartenance : WHERE DeptCode IN (101, 103, 209)"},
+  {cat:"Opérateurs",q:"L'opérateur LIKE avec le pattern <code>'%Will%'</code> retourne :",opts:["Les valeurs qui commencent par Will","Les valeurs qui contiennent Will","Les valeurs qui finissent par Will","Les valeurs égales à Will"],ans:1,exp:"% est un joker qui remplace n'importe quelle séquence de caractères. '%Will%' cherche Will n'importe où dans la valeur."},
+  {cat:"Opérateurs",q:"Comment vérifier qu'une valeur n'est pas nulle ?",opts:["valeur != NULL","valeur <> NULL","valeur IS NOT NULL","NOT NULL(valeur)"],ans:2,exp:"Pour tester NULL en SQL, on utilise IS NULL ou IS NOT NULL — jamais = NULL ou != NULL."},
+  {cat:"Opérateurs",q:"L'opérateur BETWEEN s'applique :",opts:["Exclusivement","De façon inclusive","Seulement aux dates","Seulement aux nombres"],ans:1,exp:"BETWEEN est inclusif : BETWEEN 100 AND 500 inclut les valeurs 100 et 500."},
+  {cat:"Opérateurs",q:"À quoi sert l'opérateur AS ?",opts:["À comparer deux valeurs","À renommer une colonne dans le résultat","À créer une table temporaire","À fusionner deux tables"],ans:1,exp:"AS permet de donner un alias à une colonne : SELECT employee AS department1"},
+  {cat:"ORDER BY & GROUP BY",q:"Quelle clause trie les résultats d'une requête ?",opts:["SORT BY","RANK BY","ORDER BY","ARRANGE BY"],ans:2,exp:"ORDER BY colonne trie les résultats. Par défaut en ordre croissant (ASC). Ajouter DESC pour décroissant."},
+  {cat:"ORDER BY & GROUP BY",q:"Quelle clause regroupe les lignes partageant une même valeur ?",opts:["MERGE BY","COLLECT BY","GROUP BY","CLUSTER BY"],ans:2,exp:"GROUP BY regroupe les lignes ayant la même valeur dans la colonne spécifiée, souvent utilisé avec des fonctions d'agrégation."},
+  {cat:"ORDER BY & GROUP BY",q:"Quelle requête compte le nombre d'utilisateurs par pays ?",opts:["SELECT pays, TOTAL(*) FROM utilisateur ORDER BY pays","SELECT pays, COUNT(*) FROM utilisateur GROUP BY pays","SELECT pays, SUM(*) FROM utilisateur GROUP BY pays","SELECT COUNT(*), pays FROM utilisateur WHERE pays"],ans:1,exp:"SELECT pays, COUNT(*) AS nombre FROM utilisateur GROUP BY pays; regroupe par pays et compte les occurrences."},
+  {cat:"HAVING",q:"Quelle est la différence entre WHERE et HAVING ?",opts:["HAVING filtre avant le GROUP BY","WHERE s'utilise avec les fonctions d'agrégation","HAVING filtre sur les résultats agrégés, WHERE sur les lignes brutes","Aucune différence"],ans:2,exp:"WHERE filtre les lignes avant agrégation. HAVING filtre les groupes après agrégation (avec SUM, COUNT, AVG, etc.)."},
+  {cat:"HAVING",q:"Parmi les fonctions d'agrégation suivantes, laquelle n'existe pas en SQL standard ?",opts:["SUM()","COUNT()","MEDIAN()","AVG()"],ans:2,exp:"Les fonctions standard sont SUM, COUNT, AVG, MIN, MAX. MEDIAN() n'est pas disponible en SQL standard."},
+  {cat:"HAVING",q:"Que retourne : <code>SELECT produit_id, COUNT(*) FROM produit GROUP BY id HAVING COUNT(*) >= 10</code> ?",opts:["Tous les produits","Seulement les produits avec un id >= 10","Les produits apparaissant au moins 10 fois","Les 10 premiers produits"],ans:2,exp:"HAVING COUNT(*) >= 10 ne conserve que les groupes ayant au moins 10 occurrences."},
+  {cat:"Jointures",q:"Quelle jointure retourne uniquement les lignes ayant une correspondance dans les deux tables ?",opts:["LEFT JOIN","RIGHT JOIN","FULL JOIN","INNER JOIN"],ans:3,exp:"INNER JOIN ne retourne que les lignes qui ont une correspondance dans les deux tables — l'intersection."},
+  {cat:"Jointures",q:"Avec un LEFT JOIN, que contient le résultat pour les lignes de la table gauche sans correspondance à droite ?",opts:["Ces lignes sont exclues","La ligne est dupliquée","La colonne de droite vaut NULL","Une erreur est levée"],ans:2,exp:"LEFT JOIN conserve toutes les lignes de la table gauche ; celles sans correspondance à droite ont NULL dans les colonnes de la table droite."},
+  {cat:"Jointures",q:"Quelle est la syntaxe correcte pour un INNER JOIN ?",opts:["SELECT * FROM t1 JOIN INNER t2 ON t1.key = t2.key","SELECT * FROM t1 INNER JOIN t2 ON t1.key = t2.key","SELECT * FROM t1, t2 WHERE t1.key INNER JOIN t2.key","SELECT * FROM t1 INNER t2 USING key"],ans:1,exp:"La syntaxe est : SELECT * FROM table1 INNER JOIN table2 ON table1.key = table2.key;"},
+  {cat:"Jointures",q:"Un FULL OUTER JOIN retourne :",opts:["Seulement l'intersection des deux tables","Toutes les lignes des deux tables avec NULL si pas de correspondance","Toutes les lignes de la table gauche seulement","Toutes les lignes de la table droite seulement"],ans:1,exp:"FULL JOIN retourne toutes les lignes des deux tables. Les colonnes sans correspondance sont complétées par NULL."},
+  {cat:"Requêtes imbriquées",q:"Dans une requête imbriquée placée dans le FROM, quel élément est obligatoire ?",opts:["Une clause ORDER BY","Un alias pour la table imbriquée","Une clause HAVING","Au moins deux colonnes"],ans:1,exp:"La table imbriquée dans le FROM doit avoir un alias : SELECT ... FROM (SELECT ... FROM table) alias_name WHERE ..."},
+];
+
+const TOTAL = questions.length;
+const POINTS_PER_Q = 0.5;
+const MAX_SCORE = 20;
+const TIMER_DURATION = 20 * 60;
+
+let cur = 0, score = 0, answered = false;
+let userAnswers = new Array(TOTAL).fill(null);
+let timerInterval = null;
+let timeLeft = TIMER_DURATION;
+let startTime = Date.now();
+let quizActive = true;
+
+function pad(n){ return String(n).padStart(2,'0'); }
+
+function startTimer(){
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const m = Math.floor(timeLeft/60), s = timeLeft%60;
+    const el = document.getElementById('timer');
+    el.textContent = `${pad(m)}:${pad(s)}`;
+    if(timeLeft <= 60) { el.className='timer danger'; }
+    else if(timeLeft <= 180) { el.className='timer warn'; }
+    if(timeLeft <= 0){
+      clearInterval(timerInterval);
+      quizActive = false;
+      showTimeout();
+    }
+  }, 1000);
+}
+
+function showTimeout(){
+  document.getElementById('q-num').style.display='none';
+  document.getElementById('q-cat').style.display='none';
+  document.getElementById('q-text').style.display='none';
+  document.getElementById('options').style.display='none';
+  document.getElementById('explanation').style.display='none';
+  document.querySelector('.nav').style.display='none';
+  document.getElementById('timeout-screen').style.display='block';
+}
+
+function render(){
+  const q = questions[cur];
+  document.getElementById('q-num').style.display='block';
+  document.getElementById('q-cat').style.display='inline-block';
+  document.getElementById('q-text').style.display='block';
+  document.getElementById('options').style.display='flex';
+  document.querySelector('.nav').style.display='flex';
+  document.getElementById('timeout-screen').style.display='none';
+  document.getElementById('result-screen').style.display='none';
+
+  const n = String(cur+1).padStart(2,'0');
+  document.getElementById('q-num').textContent = `${n} / ${TOTAL}`;
+  document.getElementById('q-counter').textContent = `Question ${cur+1} / ${TOTAL}`;
+  document.getElementById('q-cat').textContent = q.cat;
+  document.getElementById('q-text').innerHTML = q.q;
+  document.getElementById('progress').style.width = `${((cur+1)/TOTAL)*100}%`;
+
+  const opts = document.getElementById('options');
+  opts.innerHTML='';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((o,i)=>{
+    const btn = document.createElement('button');
+    btn.className='opt';
+    btn.innerHTML=`<span class="letter">${letters[i]}</span><span>${o}</span>`;
+    btn.onclick=()=>select(i);
+    opts.appendChild(btn);
+  });
+
+  document.getElementById('explanation').className='explanation';
+  document.getElementById('explanation').textContent='';
+  document.getElementById('nav-info').textContent='Choisissez une réponse';
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('submit-btn').style.display='none';
+  answered = false;
+
+  if(userAnswers[cur] !== null){
+    revealAnswer(userAnswers[cur], false);
+  }
+}
+
+function select(i){
+  if(answered || !quizActive) return;
+  answered = true;
+  const q = questions[cur];
+  const wasRight = (i === q.ans);
+  if(userAnswers[cur] === null){
+    userAnswers[cur] = i;
+    if(wasRight) score += POINTS_PER_Q;
+  }
+  revealAnswer(i, true);
+}
+
+function revealAnswer(chosen, animate){
+  const q = questions[cur];
+  const btns = document.querySelectorAll('.opt');
+  btns.forEach((b,idx)=>{
+    b.classList.add('locked');
+    if(idx===q.ans) b.classList.add('correct');
+    else if(idx===chosen && chosen!==q.ans) b.classList.add('wrong');
+  });
+  const exp = document.getElementById('explanation');
+  exp.textContent = q.exp;
+  exp.classList.add('show');
+
+  const liveScore = Math.round(score * 10) / 10;
+  document.getElementById('live-score').textContent = liveScore.toFixed(1);
+  document.getElementById('nav-info').textContent = chosen===q.ans ? '✓ Bonne réponse !' : '✗ Mauvaise réponse';
+
+  if(cur < TOTAL-1){
+    document.getElementById('next-btn').style.display='block';
+  } else {
+    document.getElementById('submit-btn').style.display='block';
+  }
+  answered = true;
+}
+
+document.getElementById('next-btn').onclick = () => { cur++; render(); };
+document.getElementById('submit-btn').onclick = () => showResult();
+
+function showResult(){
+  clearInterval(timerInterval);
+  quizActive = false;
+  const usedSec = TIMER_DURATION - timeLeft;
+  const um = Math.floor(usedSec/60), us = usedSec%60;
+
+  document.getElementById('q-num').style.display='none';
+  document.getElementById('q-cat').style.display='none';
+  document.getElementById('q-text').style.display='none';
+  document.getElementById('options').style.display='none';
+  document.getElementById('explanation').style.display='none';
+  document.querySelector('.nav').style.display='none';
+
+  const finalScore = Math.round(score * 10)/10;
+  const correct = userAnswers.filter((a,i)=> a===questions[i].ans).length;
+  const wrong = TOTAL - correct;
+  const pct = Math.round((correct/TOTAL)*100);
+
+  let scoreColor = finalScore >= 14 ? '#00e5a0' : finalScore >= 10 ? '#f5c842' : '#ff5f5f';
+  document.getElementById('final-score-display').innerHTML = `<span style="color:${scoreColor}">${finalScore.toFixed(1)}</span><span class="denom">/20</span>`;
+  document.getElementById('score-pct').textContent = `${correct} bonnes réponses sur ${TOTAL} · ${pct}%`;
+  document.getElementById('r-correct').textContent = correct;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('r-time').textContent = `${pad(um)}:${pad(us)}`;
+
+  let msg;
+  if(pct>=90) msg="Excellent ! Vous maîtrisez parfaitement les fondamentaux SQL. Bravo !";
+  else if(pct>=70) msg="Bon résultat ! Quelques points à consolider, notamment sur les jointures et HAVING.";
+  else if(pct>=50) msg="Résultat moyen. Revoyez les clauses GROUP BY, HAVING et les types de jointures.";
+  else msg="Des lacunes importantes. Reprenez le cours depuis le début, en particulier les types de commandes et le SELECT.";
+  document.getElementById('result-msg').textContent = msg;
+
+  // Category breakdown
+  const cats = {};
+  questions.forEach((q,i)=>{
+    if(!cats[q.cat]) cats[q.cat]={total:0,ok:0};
+    cats[q.cat].total++;
+    if(userAnswers[i]===q.ans) cats[q.cat].ok++;
+  });
+  const catRows = document.getElementById('cat-rows');
+  catRows.innerHTML='';
+  Object.entries(cats).forEach(([name,{total,ok}])=>{
+    const pct = Math.round((ok/total)*100);
+    const row = document.createElement('div');
+    row.className='cat-row';
+    row.innerHTML=`<div class="cat-name">${name}</div><div class="cat-bar-outer"><div class="cat-bar-inner" style="width:0%;background:${pct>=70?'var(--correct)':pct>=40?'var(--gold)':'var(--wrong)'}"></div></div><div class="cat-score">${ok}/${total}</div>`;
+    catRows.appendChild(row);
+    setTimeout(()=>{row.querySelector('.cat-bar-inner').style.width=pct+'%';},100);
+  });
+
+  // Review list
+  const rl = document.getElementById('review-list');
+  rl.innerHTML='';
+  questions.forEach((q,i)=>{
+    const ok = userAnswers[i]===q.ans;
+    const item = document.createElement('div');
+    item.className='review-item';
+    const letters=['A','B','C','D'];
+    const your = userAnswers[i]!==null ? letters[userAnswers[i]] : '–';
+    const right = letters[q.ans];
+    item.innerHTML=`<div class="review-dot ${ok?'ok':'ko'}"></div><div class="review-q"><strong>Q${i+1}.</strong> ${q.q.replace(/<[^>]+>/g,'')}${!ok?` <span style="color:var(--muted);font-size:12px;">(votre réponse : ${your} · correcte : ${right})</span>`:''}</div><div class="review-pts">${ok?'+0.5':'0'} pt</div>`;
+    rl.appendChild(item);
+  });
+
+  document.getElementById('result-screen').style.display='block';
+}
+
+function toggleReview(btn){
+  const rl = document.getElementById('review-list');
+  if(rl.classList.contains('open')){ rl.classList.remove('open'); btn.textContent='▼ Voir le détail des réponses'; }
+  else { rl.classList.add('open'); btn.textContent='▲ Masquer le détail'; }
+}
+
+function restart(){
+  cur=0; score=0; answered=false;
+  userAnswers = new Array(TOTAL).fill(null);
+  timeLeft = TIMER_DURATION;
+  quizActive = true;
+  clearInterval(timerInterval);
+  const timerEl = document.getElementById('timer');
+  timerEl.textContent='15:00'; timerEl.className='timer';
+  document.getElementById('live-score').textContent='0';
+  document.getElementById('progress').style.width='0%';
+  startTimer();
+  render();
+}
+
+startTimer();
+render();
+</script>
+</body>
+</html>
